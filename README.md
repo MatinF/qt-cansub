@@ -12,6 +12,7 @@ A Qt 5/6 integration for the CANsub interfaces from [CSS Electronics](https://cs
 * [Limitations](#limitations)
 * [Building](#building)
     * [Windows](#windows)
+    * [Building against an installed Qt](#building-against-an-installed-qt)
     * [Containerized building](#containerized-building)
 * [Third-party dependencies](#third-party-dependencies)
 
@@ -45,11 +46,13 @@ The plugin depends on the following Qt modules:
 
 **These must all be present at runtime for the plugin to work**. Core and SerialBus are likely always present in any application the plugin would be used with. All other dependencies are linked statically into the plugin.
 
-The repository contains a pre-built plugin for Qt 5:
+The [releases](https://github.com/CSS-Electronics/qt-cansub/releases) contain pre-built plugins for Qt 5 and Qt 6:
 
-* Windows x64 using Qt 5.15.18.
-* Linux x64 based on Ubuntu 22.04 and Qt 5.15.3.
-* Linux aarch64 based on Ubuntu 22.04 and Qt 5.15.3.
+* Windows x64 using Qt 5.15.18 (`CANsub-Qt5.dll`) and Qt 6.10 with MSVC (`CANsub-Qt6.dll`).
+* Linux x64 based on Ubuntu 22.04, Qt 5.15.3 and Qt 6.2.4.
+* Linux aarch64 based on Ubuntu 22.04, Qt 5.15.3 and Qt 6.2.4.
+
+A Qt 6 plugin only loads in an application using the same or a newer Qt 6 version than the one it was built with. The Windows `CANsub-Qt6.dll` therefore needs Qt 6.10 or newer. For an older Qt 6, build the plugin against that version, see [Building](#building).
 
 ## Connecting to a device
 
@@ -103,7 +106,7 @@ The project has the following third-party dependencies when building, besides th
 
 The project is configured to be built using CMake (version 3.30 or higher) with [vcpkg](https://github.com/microsoft/vcpkg) in manifest mode. The current targeted version of vcpkg is [2026.10.16](https://github.com/microsoft/vcpkg/releases/tag/2026.10.16). When using the manifest, Qt 5 will be installed, but only on Windows platforms. On Linux, usage of the system libraries instead is recommended. If building without vcpkg, ensure Qt and its SerialBus module are installed. Downloading c-cpp-sdk-cansub requires `git`.
 
-By default, the project will attempt to build a plugin for Qt 5. If the target version of the Qt framework is 6, set the CMake option `USE_QT6` to `ON` instead of the default value `OFF`, and ensure the required libraries are installed on the system. For Windows and vcpkg, this may require editing the `vcpkg.json` file to reflect the Qt version change. The name of the built artifact will reflect the used Qt version: `CANsub-Qt5` or `CANsub-Qt6`.
+By default, the project will attempt to build a plugin for Qt 5. If the target version of the Qt framework is 6, set the CMake option `USE_QT6` to `ON` instead of the default value `OFF`, and ensure the required libraries are installed on the system. The `vcpkg.json` manifest only installs Qt 5 (on Windows), so for Qt 6 either edit it to reflect the Qt version change or build against an installed Qt 6, see [Building against an installed Qt](#building-against-an-installed-qt). The name of the built artifact will reflect the used Qt version: `CANsub-Qt5` or `CANsub-Qt6`.
 
 ### Windows
 
@@ -198,6 +201,17 @@ cmake --build .build/configDefaultReleaseMSVCQt5
 ```
 
 Note: If you have changed the name in the `CMakeUserPresets.json` file from `configDefaultReleaseMSVCQt5` or the value of the `binaryDir` entry, you need to update it in the commands. Once done, the built artifact should be at `.build/configDefaultReleaseMSVCQt5/plugins/canbus/CANsub-Qt5.dll`. To build the Qt 6 variant, use the `configDefaultReleaseMSVCQt6` preset instead.
+
+### Building against an installed Qt
+
+vcpkg is not required when Qt is already installed, e.g. via the Qt online installer or as part of another application's build. Point CMake at the Qt installation with `CMAKE_PREFIX_PATH`. Run the following from the `x64 Native Tools Command Prompt for VS` on Windows:
+
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_QT6=ON -DCMAKE_PREFIX_PATH=<path to Qt, e.g. C:\Qt\6.10.0\msvc2022_64> -DFETCHCONTENT_SOURCE_DIR_CANSUB=<path to c-cpp-sdk-cansub>
+cmake --build build
+```
+
+`FETCHCONTENT_SOURCE_DIR_CANSUB` is optional. Without it, CMake downloads c-cpp-sdk-cansub at the tag given in `CMakeLists.txt`. `CMAKE_BUILD_TYPE` must be `Release` or `Debug`. The plugin is placed in `build/plugins/canbus`.
 
 ### Containerized building
 
