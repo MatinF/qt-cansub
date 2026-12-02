@@ -92,7 +92,7 @@ All configuration options are applied when connecting. Changes while connected t
 
 ## Limitations
 
-Due to the network nature of the CANsub devices, some function calls cannot return immediately. This is most pronounced when getting the available devices on the network, as there is no signal in the Qt CAN bus framework to notify the application when additional devices are discovered. To give a better user experience, the plugin blocks the calling thread for 2 seconds while attempting to discover new devices. This only happens if using the `availableDevices` function on the plugin. If creating a CAN bus directly from a hostname/address, or if using a previously acquired name, this 2 second block will not occur.
+Due to the network nature of the CANsub devices, some function calls cannot return immediately. This is most pronounced when getting the available devices on the network, as there is no signal in the Qt CAN bus framework to notify the application when additional devices are discovered. The `availableDevices` function of the plugin therefore browses for devices with mDNS in a background thread and returns the devices found so far. Each call starts a new browse of about 2 seconds in the background, unless one is running. The call returns at once if a browse completed in the last 10 seconds, and otherwise waits up to 150 ms for the devices to answer, e.g. on the first call. A device that answers later is listed by a later call, and a removed device is no longer listed once a browse without it has completed. `availableDevices` can be called from any thread. If creating a CAN bus directly from a hostname/address, or if using a previously acquired name, no discovery takes place.
 
 ## Building
 
@@ -104,6 +104,8 @@ The project has the following third-party dependencies when building, besides th
 The project is configured to be built using CMake (version 3.30 or higher) with [vcpkg](https://github.com/microsoft/vcpkg) in manifest mode. The current targeted version of vcpkg is [2026.10.16](https://github.com/microsoft/vcpkg/releases/tag/2026.10.16). When using the manifest, Qt 5 will be installed, but only on Windows platforms. On Linux, usage of the system libraries instead is recommended. If building without vcpkg, ensure Qt and its SerialBus module are installed. Downloading c-cpp-sdk-cansub requires `git`.
 
 By default, the project will attempt to build a plugin for Qt 5. If the target version of the Qt framework is 6, set the CMake option `USE_QT6` to `ON` instead of the default value `OFF`, and ensure the required libraries are installed on the system. For Windows and vcpkg, this may require editing the `vcpkg.json` file to reflect the Qt version change. The name of the built artifact will reflect the used Qt version: `CANsub-Qt5` or `CANsub-Qt6`.
+
+To also build the unit tests of the core part, set the CMake option `CANSUB_BUILD_TESTS` to `ON`. They need the Qt Test module and run with `ctest` in the build folder.
 
 ### Windows
 

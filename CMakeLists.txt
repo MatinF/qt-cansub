@@ -13,6 +13,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
 option(USE_QT6 "Build against Qt6 instead of Qt5" OFF)
+option(CANSUB_BUILD_TESTS "Build the unit tests of the core part, which need the Qt Test module" OFF)
 
 # Version strings
 set(CANSUB_DATEVER "2026.11.09")
@@ -173,4 +174,17 @@ if(MSVC)
     target_link_options(${TARGET_NAME} PRIVATE /OPT:REF /OPT:ICF $<$<CONFIG:Debug>:/INCREMENTAL:NO> $<$<CONFIG:Release>:/DEBUG:NONE>)
 else()
     target_link_options(${TARGET_NAME} PRIVATE "-Wl,--gc-sections")
+endif()
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Unit tests of the core part. Run with ctest from the build folder.
+# ----------------------------------------------------------------------------------------------------------------------
+if(CANSUB_BUILD_TESTS)
+    enable_testing()
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
+
+    set(TEST_TARGET_NAME "DeviceDiscoveryTest-Qt${QT_VERSION_MAJOR}")
+    add_executable(${TEST_TARGET_NAME} tests/DeviceDiscoveryTest.cxx)
+    target_link_libraries(${TEST_TARGET_NAME} PRIVATE ${CORE_TARGET_NAME} Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME DeviceDiscoveryTest COMMAND ${TEST_TARGET_NAME})
 endif()

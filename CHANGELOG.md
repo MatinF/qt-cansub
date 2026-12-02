@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Changed
+
+* Device discovery (`availableDevices`) no longer blocks the calling thread for 2 s. It browses in a background thread and only the first call waits, up to 150 ms. It can be called from any thread, and an application whose other threads are still listing devices when it closes no longer hangs.
+
 ## 2026.11.09 (API 05.00)
 
 ### Changed
